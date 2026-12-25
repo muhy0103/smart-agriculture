@@ -13,3 +13,7 @@ vm.local.psd1
 *.trace.db
 .DS_Store
 Thumbs.db
+*-password.local.txt
+db.env
+admin-password.txt
+logs/

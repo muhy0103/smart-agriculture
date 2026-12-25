@@ -1,4 +1,4 @@
-package cn.qinghe.monitor;
+package cn.qinghe.alert;
 
 public class Alert {
     public Long id;
@@ -10,4 +10,5 @@ public class Alert {
     public Long createdAt;
     public Long resolvedAt;
     public String note;
+    public String resolvedBy;
 }

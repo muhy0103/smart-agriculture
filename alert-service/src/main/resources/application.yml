@@ -1,0 +1,30 @@
+server:
+  address: 127.0.0.1
+  port: 8083
+  error:
+    include-message: always
+spring:
+  application:
+    name: qinghe-alert
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: QINGHE_GROUP
+        ip: 127.0.0.1
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:alert;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 6
+  sql:
+    init:
+      mode: always
+mybatis-plus:
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto

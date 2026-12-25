@@ -5,11 +5,30 @@ server:
     include-message: always
 spring:
   application:
-    name: monitor-service
+    name: qinghe-monitor
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: QINGHE_GROUP
+        ip: 127.0.0.1
+    loadbalancer:
+      cache:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 2500
+            readTimeout: 6000
   datasource:
-    url: jdbc:h2:file:./data/monitor;MODE=MySQL;DB_CLOSE_ON_EXIT=FALSE
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:h2:mem:monitor;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 6
   sql:
     init:
       mode: always
@@ -18,8 +37,6 @@ mybatis-plus:
     banner: false
     db-config:
       id-type: auto
-farm:
-  url: ${FARM_URL:http://127.0.0.1:8081}
 simulation:
   enabled: true
   interval-ms: 300000

@@ -1,13 +1,22 @@
 export async function request(path, method = 'GET', body) {
+  const token = sessionStorage.getItem('farm-token')
   const response = await fetch('/api' + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: 'Bearer ' + token }),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),
   }).catch(() => {
     throw new Error('无法连接网关，请检查服务是否启动')
   })
   if (response.status === 204) return
+  if (response.status === 401) {
+    if (token === sessionStorage.getItem('farm-token') && token) window.dispatchEvent(new Event('expired'))
+    throw new Error('账号或密码有误，或登录已过期')
+  }
+  if (response.status === 403) throw new Error('当前账号没有此操作权限')
   const text = await response.text()
   const result = response.headers.get('content-type')?.includes('application/json') && text
     ? JSON.parse(text) : text
@@ -20,9 +29,9 @@ export async function request(path, method = 'GET', body) {
 }
 
 export function getOverview() {
-  return Promise.all([request('/fields'), request('/readings/latest'), request('/alerts')])
-    .then(([fields, readings, alerts]) => ({
-      fields, alerts,
+  return Promise.all([request('/fields'), request('/readings/latest'), request('/alerts'), request('/auth/me')])
+    .then(([fields, readings, alerts, user]) => ({
+      fields, alerts, user,
       latest: new Map(readings.map(r => [r.fieldId, r])),
       updated: Date.now(),
     }))

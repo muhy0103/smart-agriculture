@@ -1,66 +1,101 @@
 # 青禾农场 · 智慧农业微服务系统
 
-面向课程答辩的温室管理项目。管理员可以管理地块、查看环境曲线、模拟传感器上报，并为超温或缺水预警填写处理记录。项目使用模拟数据，不需要传感器硬件。
+为六人课程小组设计的温室管理项目。管理员维护地块和设备，操作员登记种植作业、上报环境读数、处理预警，观察员查看数据。水泵和风扇启动时会模拟一次复测，便于现场展示从异常发现到处理留痕的完整过程。
 
-## 运行架构
+[三分钟答辩演示](docs/demo.md) · [六人分工与代码入口](docs/team.md) · [接口与数据表](docs/api.md)
 
-三个 Spring Boot 进程都运行在同一台 **VMware Linux 虚拟机**，前端编译后随网关发布。Windows 负责构建、启动脚本和浏览器访问，演示时无需单独运行 Node 开发服务器。
+## 在已部署的电脑上演示
+
+| 操作 | Windows 项目根目录 |
+| --- | --- |
+| 启动虚拟机、六个 Java 服务和浏览器 | 双击 `start.cmd` |
+| 查看 VMware、Linux、进程号和 Nacos 服务清单 | 双击 `status.cmd` |
+| 停止应用和 SSH 转发，保留数据库、容器和虚拟机 | 双击 `stop.cmd` |
+| 修改源码后构建、跑测试、上传并重启 | 在 PowerShell 运行 `.\start.cmd -Rebuild` |
+
+系统入口为 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。管理员用户名为 `admin`，初始随机密码在本地 `admin-password.local.txt`。若使用旧页面，请刷新后再登录。新成员可通过注册页创建观察员账号，随后由管理员在用户管理中授予操作权限。不同账号可以使用两个独立浏览器窗口或无痕窗口演示。
+
+## 部署架构
 
 ```mermaid
 flowchart LR
-    UI["Windows 浏览器<br/>127.0.0.1:8080"]
+    UI["Windows 浏览器"] -->|SSH 本地端口转发| G
     subgraph VM["VMware · CentOS 7"]
-        G["Spring Cloud Gateway<br/>8080 · 网页与路由"]
-        F["地块服务<br/>8081"]
-        M["监测预警服务<br/>8082"]
-        F --> A[("farm.mv.db")]
-        M --> B[("monitor.mv.db")]
-        G -->|/api/fields| F
-        G -->|/api/readings 和 /api/alerts| M
-        M -->|HTTP 查询地块阈值| F
+        G["Gateway 8080 · 网页和鉴权"]
+        G --> U["用户 8085"]
+        G --> F["地块与农事 8081"]
+        G --> M["监测 8082"]
+        G --> A["预警 8083"]
+        G --> D["设备 8084"]
+        D -->|复测| M
+        D -->|验证地块| F
+        F -->|归档前查询运行状态| D
+        M -->|读取阈值| F
+        M -->|检查读数| A
+        subgraph Docker["Docker 中间件"]
+            N["Nacos 8848 / 9848"]
+            DB[("MySQL 3307 · 五个独立库")]
+        end
+        G -. 服务发现 .-> N
+        U --> DB
+        F --> DB
+        M --> DB
+        A --> DB
+        D --> DB
     end
-    UI -->|SSH 本地端口转发| G
 ```
 
-| 模块 | 职责 | 主要技术 |
-| --- | --- | --- |
-| `frontend` | 农场总览、趋势图、地块表单、预警处理 | React、Vite、ECharts |
-| `gateway` | 提供网页，按路径将 API 请求转发给业务服务 | Spring Cloud Gateway Web MVC |
-| `farm-service` | 管理地块、作物、面积和预警阈值 | Spring Boot、MyBatis-Plus、H2 |
-| `monitor-service` | 定时采样、手动上报、预警判定与处理 | Spring Boot、RestClient、MyBatis-Plus、H2 |
+- **运行位置**。六个 Spring Boot JAR 都在虚拟机内运行，MySQL 和 Nacos 由 Docker 提供。Windows 浏览器通过 SSH 访问虚拟机回环地址。前端打包进网关，演示时无需额外启动 Vite。
+- **服务通信**。六个进程在 Nacos 的 `QINGHE_GROUP` 注册。网关使用 `lb://qinghe-服务名` 选择实例。业务服务使用 OpenFeign 按服务名调用，内部接口不对浏览器开放。
+- **数据存储**。MySQL 为每个业务服务分配单独的库和账号。地块、监测、预警使用 MyBatis-Plus，用户、设备和种植记录使用 Spring JDBC。H2 用于隔离测试。
+- **界面**。React、Vite、ECharts 提供农场总览、地块管理、种植记录、预警记录、设备控制和用户管理。小屏幕采用分行显示或可横向滚动的表格。
 
-## 日常演示
+| 服务和注册名 | 端口 | 主要职责 | 数据库 |
+| --- | --- | --- | --- |
+| gateway · qinghe-gateway | 8080 | 静态网页、鉴权、角色检查、路由 | 无 |
+| farm-service · qinghe-farm | 8081 | 地块、作物、面积、预警阈值、种植作业 | qinghe_farm |
+| monitor-service · qinghe-monitor | 8082 | 采样、历史曲线、设备复测、预警补发 | qinghe_monitor |
+| alert-service · qinghe-alert | 8083 | 判定、去重、处理备注和处理人 | qinghe_alert |
+| device-service · qinghe-device | 8084 | 水泵、风扇、补光灯及操作记录 | qinghe_device |
+| user-service · qinghe-user | 8085 | 注册、登录、会话、角色和账号状态 | qinghe_user |
 
-已配置过虚拟机和部署文件的电脑可以直接使用三个入口。
+## 从源码部署到另一台虚拟机
 
-| 操作 | Windows 入口 |
-| --- | --- |
-| 启动虚拟机和项目，打开 [农场总览](http://127.0.0.1:8080/) | 双击 `start.cmd` |
-| 查看虚拟化类型、系统版本和三个 Java 进程 | 双击 `status.cmd` |
-| 停止三个服务和本地 SSH 转发，保留虚拟机及数据 | 双击 `stop.cmd` |
-| 改过源码，重新构建、测试、上传并启动 | 在项目目录运行 `.\start.cmd -Rebuild` |
+已配置的课程电脑可跳过本节。若使用全新的 Linux 虚拟机，建议分配 4 核、8 GB 内存，开启 SSH，安装 Java 17、Bash、curl、openssl、procps、Docker 和 Docker Compose。虚拟机里预留 8080 至 8085、3307、8848、9848 端口。
 
-浏览器地址里的 127.0.0.1 是 SSH 转发入口。网关、业务服务和两个数据库文件都在虚拟机内。打开 [答辩演示与问题准备](docs/demo.md) 可按三分钟流程操作。
+### 1. 准备新虚拟机的 Docker 中间件
 
-## 在另一台电脑上首次部署
+将仓库的 `containers` 整个文件夹复制到虚拟机用户的 `~/smart-agriculture/` 下。以能运行 Docker 的用户执行以下命令。
 
-1. Windows 安装 JDK 17 或 21、Node.js 22.12 以上版本、Git、OpenSSH 客户端。项目包含 Maven Wrapper，首次构建需联网。
-2. 准备能通过 SSH 登录的 Linux 虚拟机，安装 Java 17 或以上版本、Bash、curl 和 procps。可以使用普通用户。虚拟机内需空出 8080、8081、8082，Windows 只需空出本地转发端口。已在 VMware Workstation 和 CentOS 7 x86_64 上验证。
-3. 在 Windows 用自己的 SSH 密钥登录一次，核对主机指纹并确认免密登录可用。可用 `ssh -i 密钥文件路径 用户名@虚拟机IP "java -version"` 验证。虚拟机无法安装系统 Java 时，也可以把 Linux JRE 17 解压到 `~/smart-agriculture/runtime/`，脚本优先使用该目录的 `bin/java`。
-4. 在项目根目录执行以下命令。
+```bash
+cd ~/smart-agriculture
+bash containers/start.sh
+```
+
+这个脚本适合空环境。它会生成随机密码并启动独立的 MySQL 8.0.39 与 Nacos 2.2.3 单机容器。数据库初始化脚本只会在空数据卷中执行。保管好 `db.env`、`containers/.env` 和数据卷。若课程环境已提供相同端口的中间件，请勿重复启动容器，可在现有 MySQL 实例中单独配置五个库、同名用户及 `db.env` 的 `DB_FARM`、`DB_MONITOR`、`DB_ALERT`、`DB_DEVICE`、`DB_USER` 密码。不要把已有课程库的密码写入源码。
+
+### 2. 配置 Windows 和 SSH
+
+本机需要 JDK 17 或 21、Node.js 22.12 或以上版本、Git 和 OpenSSH 客户端。首次构建使用 Maven Wrapper 下载依赖，需要联网。先通过 SSH 核对主机指纹，确认密钥登录和 SCP 可用。
 
 ```powershell
+git clone https://github.com/muhy0103/smart-agriculture.git
+Set-Location smart-agriculture
 Copy-Item vm.example.psd1 vm.local.psd1
 notepad.exe vm.local.psd1
 ```
 
-填写 `User`、`Address`、`Identity` 和 `LocalPort`。需要自动开机时，把 `Vmx` 设为本机的 .vmx 文件完整路径。若留空，请先手动启动 Linux 虚拟机。配置文件只保留在本机，勿提交私钥或密码。
+填写虚拟机用户名、地址、SSH 密钥路径以及本机转发端口。自动开机需要填写 VMware Workstation 的 `.vmx` 完整路径。若留空，先手动启动虚拟机。请勿提交本地配置、密码或私钥。
 
-5. 保存后执行 `.\start.cmd -Rebuild`。脚本运行 npm 构建和 Maven 测试，再通过 SCP 上传三个 JAR，依次启动地块服务、监测服务和网关。启动成功后浏览器自动打开。之后直接双击 `start.cmd` 即可复用虚拟机内已部署的版本。
+### 3. 构建和部署
 
-### 手动部署或排查
+```powershell
+.\start.cmd -Rebuild
+```
 
-在源码根目录构建。Linux/macOS 可将 `.\mvnw.cmd` 换成 `./mvnw`。
+脚本执行前端构建和 Maven 测试，再将 JAR 与启动脚本上传到虚拟机的 `~/smart-agriculture/`。运行时优先使用 `~/smart-agriculture/runtime/bin/java`，也可使用系统 Java。首次成功启动后，Windows 端会从虚拟机复制管理员初始密码到本机。后续启动可复用已部署版本。
+
+### 测试与排查
 
 ```powershell
 npm.cmd --prefix frontend ci
@@ -68,29 +103,17 @@ npm.cmd --prefix frontend run build
 .\mvnw.cmd clean package
 ```
 
-把三个模块 `target` 中的 `farm-service.jar`、`monitor-service.jar`、`gateway.jar` 和 `scripts/farm.sh` 放入虚拟机的 `~/smart-agriculture` 目录。在虚拟机中运行以下命令。
+本地测试使用 H2 内存库和模拟客户端，无需连接虚拟机。正常演示请使用启动脚本，它会注入 MySQL 连接、Nacos 配置和初始管理员密码。需要手工查看运行情况时，在虚拟机执行以下命令。
 
 ```bash
 cd ~/smart-agriculture
-bash farm.sh start
 bash farm.sh status
-curl -fsS http://127.0.0.1:8080/api/fields
+curl -fsS http://127.0.0.1:8080/ready
+tail -n 30 logs/monitor-service.log
 ```
 
-在 Windows 另开终端运行 `ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 用户名@虚拟机IP` 即可访问。手动停止用 `bash farm.sh stop`。服务只监听虚拟机回环地址，不需要向局域网开放业务端口。
+若启动失败，先核对虚拟机网络、SSH 密钥和两个中间件的运行状态，再查看虚拟机的 `logs/` 和 Windows 的 `.run/tunnel.log`。本机 8080 被占用时，可改 `vm.local.psd1` 的 `LocalPort`。更新代码后需重新构建。重启用户服务后请重新登录。
 
-- 登录失败时，检查 `vm.local.psd1` 中的 IP、用户名、密钥路径和 VMware NAT 网络。主机指纹变化时先核实虚拟机身份。
-- 页面打不开时，先看 `status.cmd`，再检查 Windows 的 `.run/tunnel.log` 和虚拟机的 `~/smart-agriculture/logs/`。若本机 8080 已被占用，可改 `LocalPort`，虚拟机端口保持不变。
-- 运行数据存放在虚拟机 `~/smart-agriculture/data/`。重启或重新部署会保留原数据。备份时先停止服务，再复制两个 .mv.db 文件。
+## 课程范围
 
-## 业务规则与测试
-
-首次部署初始化四个地块和模拟曲线。系统每五分钟模拟采集一次，页面每三十秒刷新，也可以手动上报。重启时会为四个示例地块补充最近一天内缺失的模拟采样。阈值用于课程演示，实际种植应另行校准。
-
-- 温度高于上限、土壤湿度低于下限时分别报警，等于阈值时不报警。空气湿度仅用于展示。
-- 相同地块、相同指标的未处理预警最多一条。所有采样仍保留。处理只写入备注和时间，复测需要再次上报。
-- 归档后不再采集，已产生的预警仍按触发时的地块名称、读数和阈值展示。
-
-运行 `.\mvnw.cmd test` 可执行后端测试，测试使用内存数据库，与虚拟机演示数据隔离。接口和表结构见 [接口说明](docs/api.md)。
-
-本项目适合单机课程演示，采用静态路由和本地文件存储，没有用户权限系统、真实硬件接入或多节点高可用配置。请保留本地访问方式。
+这是单虚拟机的模拟系统。传感器每五分钟模拟采集，网页每三十秒刷新。前四个地块会补充近一天的演示曲线。温度高于上限、土壤湿度低于下限时报警，空气湿度仅展示。水泵、风扇的效果是一次模拟复测，补光灯只记录开关。系统没有接入硬件或真实农田。会话在内存中保留八小时，停用账号会撤销会话。请保留本地 SSH 访问方式，不要把课程服务直接暴露到公网。

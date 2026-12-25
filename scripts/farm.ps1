@@ -85,10 +85,10 @@ if ($Stop) {
     if ($LASTEXITCODE) { throw 'VM stop failed.' }
     return
 }
-& ssh.exe @options $target 'test -f smart-agriculture/gateway.jar && test -f smart-agriculture/farm.sh'
+& ssh.exe @options $target 'test -f smart-agriculture/user-service.jar && test -f smart-agriculture/farm.sh'
 $first = $LASTEXITCODE -ne 0
 if ($first -or $Rebuild -or $Deploy) {
-    $jars = @('farm-service','monitor-service','gateway') | ForEach-Object { "$_\target\$_.jar" }
+    $jars = @('farm-service','monitor-service','alert-service','device-service','user-service','gateway') | ForEach-Object { "$_\target\$_.jar" }
     if ($Rebuild -or ($jars | Where-Object { !(Test-Path -LiteralPath $_) })) { Build-Farm }
     & ssh.exe @options $target 'mkdir -p smart-agriculture/incoming && (test -x smart-agriculture/runtime/bin/java || command -v java)'
     if ($LASTEXITCODE) { throw 'Install Java 17+ on the VM first. See README.md.' }
@@ -102,6 +102,10 @@ if ($first -or $Rebuild -or $Deploy) {
 & ssh.exe @options $target "cd smart-agriculture && bash farm.sh $action"
 if ($LASTEXITCODE) { throw 'Service startup failed. Check ~/smart-agriculture/logs/ on the VM.' }
 
+if (!(Test-Path -LiteralPath 'admin-password.local.txt')) {
+    & scp.exe @options "${target}:smart-agriculture/admin-password.txt" admin-password.local.txt
+    if ($LASTEXITCODE) { throw 'Could not copy initial admin password.' }
+}
 $tunnelArgs = @('-n','-N','-L',$forward,'-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=15',
     '-o','ServerAliveCountMax=3') + ($options | ForEach-Object { '"' + $_ + '"' }) + @($target)
 $tunnel = Start-Process -FilePath ssh.exe -ArgumentList $tunnelArgs -WindowStyle Hidden -PassThru -RedirectStandardError '.run\tunnel.log' -RedirectStandardOutput '.run\tunnel.out.log'

@@ -15,7 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class FieldController {
     private final FieldMapper fields;
 
-    public FieldController(FieldMapper fields) {
+    private final DeviceClient devices;
+
+    public FieldController(FieldMapper fields, DeviceClient devices) {
+        this.devices = devices;
         this.fields = fields;
     }
 
@@ -68,6 +71,13 @@ public class FieldController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void archive(@PathVariable long id) {
+        try {
+            if (devices.running(id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "请先关闭该地块正在运行的设备");
+            }
+        } catch (feign.FeignException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "暂时无法确认设备状态");
+        }
         if (fields.deleteById(id) == 0) throw missing();
     }
 

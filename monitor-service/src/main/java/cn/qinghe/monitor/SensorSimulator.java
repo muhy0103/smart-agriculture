@@ -13,7 +13,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
+import feign.FeignException;
 
 @Component
 @ConditionalOnProperty(name = "simulation.enabled", havingValue = "true")
@@ -43,7 +43,7 @@ public class SensorSimulator implements ApplicationRunner {
         List<FieldInfo> fields;
         try {
             fields = farm.list();
-        } catch (RestClientException e) {
+        } catch (FeignException e) {
             log.warn("地块服务不可用，本轮跳过采样");
             return;
         }

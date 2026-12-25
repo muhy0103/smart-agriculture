@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { request, metrics, dateTime } from './api'
+import { useList } from './useList'
+import { devices } from './Devices'
+import { stages } from './Records'
 
-const titles = { add: '新增地块', edit: '编辑地块', archive: '归档地块', report: '模拟上报', resolve: '处理预警' }
-const submitText = { add: '保存地块', edit: '保存修改', archive: '确认归档', report: '确认上报', resolve: '确认处理' }
+const titles = { add: '新增地块', edit: '编辑地块', archive: '归档地块', report: '模拟上报', resolve: '处理预警', plant: '新增种植记录', device: '添加设备' }
+const submitText = { add: '保存地块', edit: '保存修改', archive: '确认归档', report: '确认上报', resolve: '确认处理', plant: '保存记录', device: '确认添加' }
 
 function NumberInput({ label, name, value, min = 0, max = 100, step = 1 }) {
   return <label>{label}
@@ -45,13 +48,45 @@ function ReportForm({ fields, latest, selected }) {
   </>
 }
 
-function ResolveForm({ alert }) {
+function ExtraForm({ type, fields, selected }) {
+  const [id, setId] = useState(selected)
+  const { rows, loading, error } = useList(type === 'device' ? '/devices' : null)
+  const available = Object.entries(devices).filter(([kind]) =>
+    !rows.some(item => item.fieldId === id && item.kind === kind))
+  const now = new Date()
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  return <>
+    <label>所属地块<select required name="fieldId" value={id} onChange={e => setId(Number(e.target.value))}>
+      {fields.map(f => <option key={f.id} value={f.id}>{f.name} · {f.crop}</option>)}
+    </select></label>
+    {type === 'device' ? <>
+      <label>设备类型<select name="kind" key={id} required defaultValue="">
+        <option value="" disabled>{loading ? '正在读取…' : available.length ? '请选择设备' : '该地块已配齐全部设备'}</option>
+        {available.map(([key, d]) => <option key={key} value={key}>{d.name}</option>)}
+      </select></label>
+      <p className="hint">{error || '每块地可各添加一台水泵、风扇和补光灯。设备仅用于模拟控制。'}</p>
+    </> : <>
+      <div className="formRow">
+        <label>作业类型<select name="stage">{stages.map(stage => <option key={stage}>{stage}</option>)}</select></label>
+        <label>作业日期<input name="workDate" type="date" max={today} defaultValue={today} required/></label>
+      </div>
+      <label>作业备注<textarea name="note" rows={4} maxLength={200} required placeholder="记录本次作业的具体内容"/></label>
+    </>}
+  </>
+}
+
+function ResolveForm({ alert, latest, fields, control }) {
   const metric = metrics[alert.metric]
+  const reading = latest.get(alert.fieldId)
+  const active = fields.some(f => f.id === alert.fieldId)
   return <>
     <div className="detail">
       <strong>{alert.fieldName} · {metric.name}</strong>
       <div>触发读数 {alert.measured}{metric.unit}，{metric.limit} {alert.thresholdValue}{metric.unit}</div>
       <div>{dateTime(alert.createdAt)}</div>
+      {active && reading && <div>最新读数 {reading[alert.metric]}{metric.unit}</div>}
+      {active && location.hash !== '#devices' && <button type="button" className="link"
+        onClick={() => control(alert.fieldId)}>前往设备控制</button>}
     </div>
     <label>处理备注
       <textarea name="note" required maxLength={200} rows={4}
@@ -61,7 +96,7 @@ function ResolveForm({ alert }) {
   </>
 }
 
-export default function FarmDialog({ type, field, alert, fields, latest, selected, close, saved }) {
+export default function FarmDialog({ type, field, alert, fields, latest, selected, close, saved, control }) {
   const dialog = useRef(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -87,9 +122,12 @@ export default function FarmDialog({ type, field, alert, fields, latest, selecte
     setSaving(true)
     setError('')
     try {
-      if (type === 'report') {
-        await request('/readings', 'POST', values)
-        saved('上报成功，已检查预警', values.fieldId)
+      if (type === 'plant' || type === 'device') {
+        await request(type === 'plant' ? '/plantings' : '/devices', 'POST', values)
+        saved(type === 'plant' ? '已保存种植记录' : '已添加设备', values.fieldId)
+      } else if (type === 'report') {
+        const reading = await request('/readings', 'POST', values)
+        saved(reading.checkedAlert ? '上报成功，已检查预警' : '已保存读数，等待预警检查', values.fieldId)
       } else if (type === 'resolve') {
         await request('/alerts/' + alert.id + '/resolve', 'PATCH', values)
         saved('预警已处理')
@@ -115,7 +153,8 @@ export default function FarmDialog({ type, field, alert, fields, latest, selecte
       {(type === 'add' || type === 'edit') && <FieldForm field={field}/>}
       {type === 'archive' && <p className="hint">确认归档“{field.name}”？归档后将停止采集，并从地块列表移除。已有预警和历史采样会保留，此操作无法在页面撤销。</p>}
       {type === 'report' && <ReportForm fields={fields} latest={latest} selected={selected}/>}
-      {type === 'resolve' && <ResolveForm alert={alert}/>}
+      {(type === 'plant' || type === 'device') && <ExtraForm type={type} fields={fields} selected={selected}/>}
+      {type === 'resolve' && <ResolveForm alert={alert} latest={latest} fields={fields} control={control}/>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" disabled={saving} onClick={close}>取消</button>

@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { areaText, dateTime, metrics } from './api'
 
-function SearchBox({ query, onChange, placeholder }) {
+export function SearchBox({ query, onChange, placeholder }) {
   return <label className="search">
     <Search size={18}/>
     <input type="search" aria-label={placeholder} value={query} onChange={e => onChange(e.target.value)} placeholder={placeholder}/>
   </label>
 }
 
-export function Fields({ fields, open }) {
+export function Fields({ fields, open, admin }) {
   const [query, setQuery] = useState('')
   const rows = fields.filter(f => (f.name + f.crop).includes(query.trim()))
   return <section className="panel manage">
@@ -19,15 +19,15 @@ export function Fields({ fields, open }) {
     </div>
     <div className="tableScroll">
       <table>
-        <thead><tr>{['地块名称','作物','种植面积','温度上限','土壤湿度下限','操作'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr>{['地块名称','作物','种植面积','温度上限','土壤湿度下限',...(admin ? ['操作'] : [])].map(h => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(field => <tr key={field.id}>
             <td>{field.name}</td><td>{field.crop}</td><td>{areaText(field.area)} 亩</td>
             <td>{field.maxTemp} °C</td><td>{field.minSoil}%</td>
-            <td><div className="cellActions">
+            {admin && <td><div className="cellActions">
               <button className="link" onClick={() => open({ type: 'edit', field })}>编辑</button>
               <button className="link danger" onClick={() => open({ type: 'archive', field })}>归档</button>
-            </div></td>
+            </div></td>}
           </tr>)}
         </tbody>
       </table>
@@ -36,7 +36,7 @@ export function Fields({ fields, open }) {
   </section>
 }
 
-export function Alerts({ alerts, open }) {
+export function Alerts({ alerts, open, canWork }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('全部')
   const rows = alerts.filter(a =>
@@ -62,8 +62,8 @@ export function Alerts({ alerts, open }) {
               <td>{dateTime(alert.createdAt)}</td>
               <td><span className="state"><i className={alert.resolvedAt ? 'dot' : 'dot amber'}/>{alert.resolvedAt ? '已处理' : '待处理'}</span></td>
               <td>{alert.resolvedAt
-                ? <div className="note">{alert.note}<small>{dateTime(alert.resolvedAt)}</small></div>
-                : <button className="link" onClick={() => open({ type: 'resolve', alert })}>处理</button>}</td>
+                ? <div className="note">{alert.note}<small>{alert.resolvedBy && alert.resolvedBy + ' · '}{dateTime(alert.resolvedAt)}</small></div>
+                : canWork ? <button className="link" onClick={() => open({ type: 'resolve', alert })}>处理</button> : '—'}</td>
             </tr>
           })}
         </tbody>

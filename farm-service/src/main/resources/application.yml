@@ -5,11 +5,30 @@ server:
     include-message: always
 spring:
   application:
-    name: farm-service
+    name: qinghe-farm
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: QINGHE_GROUP
+        ip: 127.0.0.1
+    loadbalancer:
+      cache:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 2500
+            readTimeout: 5000
   datasource:
-    url: jdbc:h2:file:./data/farm;MODE=MySQL;DB_CLOSE_ON_EXIT=FALSE
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:h2:mem:farm;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 6
   sql:
     init:
       mode: always

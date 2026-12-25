@@ -1,4 +1,4 @@
-package cn.qinghe.monitor;
+package cn.qinghe.alert;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import java.util.List;
@@ -12,6 +12,6 @@ public interface AlertMapper extends BaseMapper<Alert> {
     @Select("SELECT COUNT(*) FROM alert WHERE field_id = #{fieldId} AND metric = #{metric} AND resolved_at IS NULL")
     int pending(long fieldId, String metric);
 
-    @Update("UPDATE alert SET resolved_at = #{time}, note = #{note} WHERE id = #{id} AND resolved_at IS NULL")
-    int resolve(long id, long time, String note);
+    @Update("UPDATE alert SET resolved_at = #{time}, note = #{note}, resolved_by = #{actor} WHERE id = #{id} AND resolved_at IS NULL")
+    int resolve(long id, long time, String note, String actor);
 }

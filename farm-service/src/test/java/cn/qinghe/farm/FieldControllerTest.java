@@ -14,6 +14,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class FieldControllerTest {
     @Autowired MockMvc mvc;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean DeviceClient devices;
+
+    @Test
+    void cannotArchiveWhenDevicesAreRunning() throws Exception {
+        org.mockito.Mockito.when(devices.running(1)).thenReturn(true);
+        mvc.perform(delete("/api/fields/1")).andExpect(status().isConflict());
+        mvc.perform(get("/api/fields/1")).andExpect(status().isOk());
+    }
+
     String json = """
         {"name":"测试田","crop":"玉米","area":12.5,"minSoil":40,"maxTemp":32}
         """;

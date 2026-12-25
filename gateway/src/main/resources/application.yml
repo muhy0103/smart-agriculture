@@ -5,17 +5,44 @@ server:
     include-message: always
 spring:
   application:
-    name: gateway
+    name: qinghe-gateway
   cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_ENABLED:false}
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        group: QINGHE_GROUP
+        ip: 127.0.0.1
+    loadbalancer:
+      cache:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 2500
+            readTimeout: 6000
     gateway:
       server:
         webmvc:
           routes:
             - id: farm
-              uri: ${FARM_URL:http://127.0.0.1:8081}
+              uri: lb://qinghe-farm
               predicates:
-                - Path=/api/fields/**
+                - Path=/api/fields/**,/api/plantings/**
             - id: monitor
-              uri: ${MONITOR_URL:http://127.0.0.1:8082}
+              uri: lb://qinghe-monitor
               predicates:
-                - Path=/api/readings/**,/api/alerts/**
+                - Path=/api/readings/**
+            - id: alert
+              uri: lb://qinghe-alert
+              predicates:
+                - Path=/api/alerts/**
+            - id: device
+              uri: lb://qinghe-device
+              predicates:
+                - Path=/api/devices/**
+            - id: user
+              uri: lb://qinghe-user
+              predicates:
+                - Path=/api/auth/**,/api/users/**

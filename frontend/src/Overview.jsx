@@ -15,7 +15,7 @@ function FarmSummary({ fields, count }) {
   </section>
 }
 
-function AlertList({ pending, open }) {
+function AlertList({ pending, open, canWork }) {
   return <section className="panel alerts">
     <div className="panelHead">
       <h2>待处理预警 <span className="count">{pending.length}</span></h2>
@@ -30,7 +30,7 @@ function AlertList({ pending, open }) {
           <div title={alert.fieldName}>{alert.fieldName} · {alert.measured}{metrics[alert.metric].unit}</div>
         </div>
         <time title={dateTime(alert.createdAt)}>{time(alert.createdAt)}</time>
-        <button onClick={() => open({ type: 'resolve', alert })}>处理</button>
+        {canWork && <button onClick={() => open({ type: 'resolve', alert })}>处理</button>}
       </div>
     })}
     {!pending.length && <div className="empty"><CircleCheck/>暂无待处理预警</div>}
@@ -70,7 +70,7 @@ function FieldStatus({ fields, latest, pending }) {
   </section>
 }
 
-export default function Overview({ fields, pending, latest, updated, fieldId, select, open }) {
+export default function Overview({ fields, pending, latest, updated, fieldId, select, open, canWork }) {
   const [hours, setHours] = useState(24)
   return <div className="dashboard">
     <FarmSummary fields={fields} count={pending.length}/>
@@ -90,7 +90,7 @@ export default function Overview({ fields, pending, latest, updated, fieldId, se
         </div>
         <Trend key={fieldId + '-' + hours} fieldId={fieldId} hours={hours} updated={updated}/>
       </section>
-      <AlertList pending={pending} open={open}/>
+      <AlertList pending={pending} open={open} canWork={canWork}/>
     </div>
     <FieldStatus fields={fields} latest={latest} pending={pending}/>
   </div>
