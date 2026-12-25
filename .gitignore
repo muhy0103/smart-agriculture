@@ -1,0 +1,15 @@
+**/target/
+**/node_modules/
+**/dist/
+.idea/
+.vscode/
+*.iml
+*.log
+.env*
+data/
+.run/
+vm.local.psd1
+*.mv.db
+*.trace.db
+.DS_Store
+Thumbs.db

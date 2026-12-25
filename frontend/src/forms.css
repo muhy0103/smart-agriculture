@@ -1,0 +1,59 @@
+select, input, textarea {
+  font: inherit; width: 100%; min-width: 0; border: 1px solid #ccd9dc; border-radius: 9px;
+  background: white; padding: .6em .85em; line-height: 1.45;
+}
+select {
+  appearance: none; padding-right: 2.25em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23232e3b' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .55em center;
+}
+input:hover, select:hover, textarea:hover { border-color: #7eae8e }
+input:focus, select:focus, textarea:focus { outline: 3px solid #0797381c; outline-offset: 0; border-color: var(--green) }
+input::placeholder, textarea::placeholder { color: #818b8a; font-weight: 400 }
+textarea { resize: vertical }
+.manage.panel { padding-block: var(--pad) }
+.manage .panelHead { margin-bottom: var(--gap); flex-wrap: wrap }
+.manage .count { color: var(--green); background: #e3f7eb }
+.manage td { padding-block: 1em }
+.manage .note { white-space: normal; min-width: 10em; max-width: 22em; overflow-wrap: anywhere }
+.note small { color: var(--muted); display: block; margin-top: 4px }
+.search { width: min(290px, 100%); display: flex; align-items: center; position: relative }
+.search svg { position: absolute; left: .8em; color: #72847d }
+.search input { padding: .5em .85em .5em 2.55em }
+.cellActions { gap: 1em }
+button.danger { color: #b94428 }
+.switch { gap: 5px }
+.switch button { height: 2.45em; border: 0; color: var(--muted); background: #f2f6f6; font-weight: 500 }
+.switch button[aria-pressed=true] { background: var(--green); color: white }
+dialog {
+  color: inherit; max-width: min(92%, 525px); width: 100%; border: none; border-radius: 20px;
+  padding: clamp(20px, 2.1vw, 30px); box-shadow: 0 16px 90px #082b2740;
+}
+dialog::backdrop { background: #0a231f68; backdrop-filter: blur(3px) }
+body:has(dialog[open]) { overflow: hidden }
+form { display: grid; gap: 19px; font-size: 16px }
+form h2 { font-size: 23px }
+form label { display: grid; gap: 8px; font-size: 15px; font-weight: 600; min-width: 0 }
+form input, form textarea, form select { font-weight: 400; font-size: 16px }
+.formRow { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.formRow.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+form .actions { justify-content: flex-end; padding-top: 7px }
+form button { height: 40px }
+form button.close { border: none; padding: 5px; height: 32px; color: var(--muted) }
+form button.primary.destructive { background: #b63f25; border-color: #b63f25 }
+.hint, .detail, .error { font-size: 15px; line-height: 1.7; color: var(--muted); overflow-wrap: anywhere }
+.detail { background: #eff8f4; padding: 14px; border-radius: 12px }
+.detail strong { display: block; font-size: 17px; color: #193527; margin-bottom: 6px }
+.error { color: #a03216; background: #fff1ea; border-radius: 10px; padding: 10px 14px; margin-bottom: var(--gap) }
+form .error { margin: 0 }
+.toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: #13382e; color: white;
+  box-shadow: 0 6px 14px #01241622; padding: 12px 20px; border-radius: 10px; z-index: 3; gap: 10px; white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .search { width: 100% }
+  .formRow.three { grid-template-columns: 1fr }
+  .formRow.three label { display: flex; align-items: center; justify-content: space-between }
+  .formRow.three input { width: 47% }
+  form { gap: 14px }
+}
