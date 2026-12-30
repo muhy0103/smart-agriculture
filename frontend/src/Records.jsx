@@ -12,7 +12,7 @@ export function Plantings({ updated }) {
   const { rows, loading, error } = useList('/plantings', updated)
   const filtered = rows.filter(row => (!stage || row.stage === stage) &&
     (row.fieldName + row.crop + row.note + row.operator).includes(query.trim()))
-  return <section className="panel manage">
+  return <section className="panel manage records">
     <div className="panelHead">
       <div className="filters">
         <select aria-label="作业类型筛选" value={stage} onChange={e => setStage(e.target.value)}>
@@ -25,8 +25,8 @@ export function Plantings({ updated }) {
     <div className="tableScroll"><table>
       <thead><tr>{['作业日期','地块名称','作物','作业类型','操作人','作业备注'].map(s => <th key={s}>{s}</th>)}</tr></thead>
       <tbody>{filtered.map(r => <tr key={r.id}>
-        <td>{r.workDate}</td><td>{r.fieldName}</td><td>{r.crop}</td><td>{r.stage}</td>
-        <td>{r.operator}</td><td className="note">{r.note}</td>
+        <td>{r.workDate}</td><td data-label="地块名称">{r.fieldName}</td><td data-label="作物">{r.crop}</td><td data-label="作业类型">{r.stage}</td>
+        <td data-label="操作人">{r.operator}</td><td className="note" data-label="作业备注">{r.note}</td>
       </tr>)}</tbody>
     </table></div>
     {!filtered.length && <div className="empty">{error || (loading ? '正在读取记录…' : '暂无符合条件的种植记录')}</div>}

@@ -116,7 +116,7 @@ for ($i=0; $i -lt 25; $i++) {
     try {
         $response = Invoke-WebRequest -UseBasicParsing -Uri "${url}ready" -TimeoutSec 2
         if ($response.Content -eq 'ready') {
-            Write-Host "Qinghe Farm  $url  ->  $target"
+            Write-Host "Pelican Farm  $url  ->  $target"
             if (!$NoBrowser) { Start-Process $url }
             return
         }

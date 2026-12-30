@@ -1,43 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CheckCircle2, ChevronDown, LogOut, Plus, RefreshCw, Sprout, UserRound } from 'lucide-react'
+import { CheckCircle2, Plus, RefreshCw } from 'lucide-react'
 import { getOverview, request } from './api'
 import Overview from './Overview'
 import { Fields, Alerts } from './Management'
 import FarmDialog from './FarmDialog'
-import Login, { roles } from './Login'
+import Login from './Login'
 import Devices from './Devices'
 import { Plantings, Users } from './Records'
+import Layout, { pages } from './Layout'
+import { farmName } from './Brand'
 import './style.css'
 import './modules.css'
 
-const pages = { overview: '农场总览', fields: '地块管理', plantings: '种植记录', alerts: '预警记录', devices: '设备控制', users: '用户管理' }
+document.title = farmName + ' · 智慧农业管理系统'
+const sections = { overview: '数据概览', fields: '地块档案', plantings: '农事作业', alerts: '环境预警', devices: '设备与日志', users: '成员权限' }
 const actions = { overview: ['report', '模拟上报'], fields: ['add', '新增地块'], plantings: ['plant', '新增记录'],
   alerts: ['report', '模拟上报'], devices: ['device', '添加设备'] }
 const currentPage = () => Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
-
-function Header({ page, pending, user, logout }) {
-  return <header>
-    <div className="wrap bar">
-      <a className="brand" href="#overview"><Sprout size={32} strokeWidth={2.8}/>青禾农场</a>
-      <nav aria-label="主导航">
-        {Object.entries(pages).filter(([key]) => key !== 'users' || user.role === 'ADMIN').map(([key, title]) =>
-          <a key={key} href={'#' + key} aria-current={page === key ? 'page' : undefined}>
-            {title}{key === 'alerts' && pending > 0 && <span className="count">{pending}</span>}
-          </a>)}
-      </nav>
-      <details className="account" onBlur={e => {
-        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
-      }}>
-        <summary><UserRound/><span>{user.displayName}</span><ChevronDown size={18}/></summary>
-        <div className="menu">
-          <strong>{user.username}</strong><small>{roles[user.role]} · 模拟监测中</small>
-          <button className="link" onClick={logout}><LogOut/>退出登录</button>
-        </div>
-      </details>
-    </div>
-  </header>
-}
 
 function Dashboard({ initialUser, logout }) {
   const [route, setRoute] = useState(currentPage)
@@ -107,32 +87,32 @@ function Dashboard({ initialUser, logout }) {
     location.hash = 'devices'
   }
 
-  return <>
-    {user && <Header page={page} pending={pending.length} user={user} logout={logout}/>}
-    <main className="wrap">
-      <div className="toolbar">
-        <h1>{pages[page]}</h1>
-        <div className="actions">
-          <button disabled={busy} onClick={() => refresh(true)}><RefreshCw className={busy ? 'spin' : ''}/>刷新数据</button>
-          {action && canCreate && <button className="primary" disabled={page !== 'fields' && !fieldId}
-            onClick={() => setDialog({ type: action[0] })}><Plus/>{action[1]}</button>}
-        </div>
+  return <Layout page={page} pending={pending.length} user={user} logout={logout} error={error} updated={updated}>
+    <div className="toolbar">
+      <div className="sectionTitle">
+        <h2>{sections[page]}</h2>
+        {updated && <time dateTime={new Date(updated).toISOString()}>更新于 {new Date(updated).toLocaleTimeString('zh-CN', { hour12: false })}</time>}
       </div>
-      {error && <p className="error" role="alert">{error}{updated && '，当前显示上次刷新的数据'}</p>}
-      {!updated && !error && <div className="empty">正在读取农场数据…</div>}
-      {updated && page === 'overview' &&
-        <Overview {...data} pending={pending} fieldId={fieldId} select={setSelected} open={setDialog} canWork={canWork}/>}
-      {updated && page === 'fields' && <Fields fields={fields} open={setDialog} admin={admin}/>}
-      {updated && page === 'plantings' && <Plantings updated={updated}/>}
-      {updated && page === 'alerts' && <Alerts alerts={alerts} open={setDialog} canWork={canWork}/>}
-      {updated && page === 'devices' && <Devices {...data} fieldId={fieldId} select={setSelected}
-        canWork={canWork} saved={saved} open={setDialog}/>}
-      {updated && page === 'users' && <Users updated={updated} saved={saved}/>}
-    </main>
+      <div className="actions">
+        <button disabled={busy} onClick={() => refresh(true)}><RefreshCw className={busy ? 'spin' : ''}/>刷新数据</button>
+        {action && canCreate && <button className="primary" disabled={page !== 'fields' && !fieldId}
+          onClick={() => setDialog({ type: action[0] })}><Plus/>{action[1]}</button>}
+      </div>
+    </div>
+    {error && <p className="error" role="alert">{error}{updated && '，当前显示上次刷新的数据'}</p>}
+    {!updated && !error && <div className="empty">正在读取农场数据…</div>}
+    {updated && page === 'overview' &&
+      <Overview {...data} pending={pending} fieldId={fieldId} select={setSelected} open={setDialog} canWork={canWork}/>}
+    {updated && page === 'fields' && <Fields fields={fields} open={setDialog} admin={admin}/>}
+    {updated && page === 'plantings' && <Plantings updated={updated}/>}
+    {updated && page === 'alerts' && <Alerts alerts={alerts} open={setDialog} canWork={canWork}/>}
+    {updated && page === 'devices' && <Devices {...data} fieldId={fieldId} select={setSelected}
+      canWork={canWork} saved={saved} open={setDialog}/>}
+    {updated && page === 'users' && <Users updated={updated} saved={saved}/>}
     {dialog && <FarmDialog {...dialog} fields={fields} latest={latest} selected={fieldId}
       close={() => setDialog(null)} saved={saved} control={control}/>}
     {toast && <div role="status" className="toast"><CheckCircle2 size={19}/>{toast}</div>}
-  </>
+  </Layout>
 }
 
 function App() {

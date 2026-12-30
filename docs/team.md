@@ -16,6 +16,7 @@
 - [AccountController](../user-service/src/main/java/cn/qinghe/user/AccountController.java) 管理用户与八小时会话。注册角色固定为观察员，停用会撤销现有会话。
 - [AccessFilter](../gateway/src/main/java/cn/qinghe/gateway/AccessFilter.java) 在网关查询用户身份，检查角色和请求方法，覆盖外部传入的操作人。
 - [Login.jsx](../frontend/src/Login.jsx) 与 [Records.jsx](../frontend/src/Records.jsx) 提供登录、注册和成员管理。
+- [Layout.jsx](../frontend/src/Layout.jsx) 根据角色显示侧栏入口。可以对比管理员与观察员的菜单，再说明网关如何检查实际请求。
 - 自测时分别尝试匿名查询、观察员上报、操作员控制设备和管理员授权。
 
 ## 2. 地块与种植记录
@@ -45,6 +46,6 @@
 ## 6. 网关、界面与部署
 
 - [路由配置](../gateway/src/main/resources/application.yml) 将请求交给 Nacos 发现的业务实例。
-- [入口组件](../frontend/src/main.jsx) 负责登录态、导航、页面刷新和弹窗。
+- [入口组件](../frontend/src/main.jsx) 负责登录态、页面切换、刷新和弹窗。[页面布局](../frontend/src/Layout.jsx) 提供侧栏和手机菜单，[农场总览](../frontend/src/Overview.jsx) 汇总地块、设备和预警数据。
 - [Windows 启动脚本](../scripts/farm.ps1) 负责构建上传与 SSH 转发，[Linux 启动脚本](../scripts/farm.sh) 负责运行和停止六个服务。
 - [容器编排](../containers/compose.yaml) 为全新环境准备 MySQL 与 Nacos。讲解时分别展示宿主机、虚拟机进程和容器的职责。
